@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Gonville Score" />
+  
+  <title>Gonville — iPad Portrait Scorecard</title>
+  <style>
+    :root {
+      --navy: #0b1f3a;
+      --navy2: #0f2d55;
+      --ink: #0b1220;
+      --muted: #4a5260; 
+      --border: rgba(11,31,58,.18);
+      --card: #ffffff;
+      --bg: #f6f8ff;
+      --good: #0a7a3d;
+      --warn: #a36500;
+      --bad: #b42318;
+      --r: 20px;
+      --shadow: 0 12px 36px rgba(11,31,58,.08);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    
+    * { box-sizing: border-box; }
+    
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      overscroll-behavior-y: none; 
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(11, 31, 58, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #fff;
+      padding: calc(16px + env(safe-area-inset-top)) 20px 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+    
+    .topbar .row { display: flex; gap: 16px; align-items: center; justify-content: space-between; max-width: 100%; margin: 0 auto; }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .title { display: flex; flex-direction: column; min-width: 0; }
+    .title-header { display: flex; align-items: center; gap: 10px; }
+    .title-header b { font-size: 18px; letter-spacing: .3px; }
+    
+    .custom-logo { height: 32px; width: auto; max-width: 80px; object-fit: contain; border-radius: 6px; background: #fff; padding: 2px; }
+    .title span { font-size: 13px; opacity: .85; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    
+    .pill {
+      border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.15); color: #fff;
+      padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 600;
+      cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; transition: background 0.2s;
+    }
+    .pill:active { background: rgba(255,255,255,.25); transform: scale(0.97); }
+    .pill.secondary { background: transparent; border-color: rgba(255,255,255,.15); }
+
+    .wrap { max-width: 100%; margin: 16px auto; padding: 0 10px calc(24px + env(safe-area-inset-bottom)); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow); padding: 16px; margin-bottom: 24px; }
+    
+    .tabs { display: flex; gap: 12px; margin-bottom: 20px; }
+    .tab {
+      flex: 1; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border); background: #f9fbff;
+      color: var(--navy2); font-weight: 600; font-size: 15px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: all 0.2s;
+    }
+    .tab.active { background: var(--navy2); color: #fff; border-color: transparent; box-shadow: 0 4px 12px rgba(15,45,85,.2); }
+
+    .grid { display: grid; gap: 16px; }
+    .grid.cols2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .grid.cols4 { grid-template-columns: repeat(2, minmax(0,1fr)); } 
+
+    label { display: block; font-size: 14px; font-weight: 600; color: var(--navy2); margin: 0 0 8px; }
+    input[type="text"], input[type="number"], select {
+      width: 100%; height: 52px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--border);
+      font-size: 17px; background: #fff; color: var(--ink); outline: none; -webkit-appearance: none; appearance: none;
+    }
+    select {
+      background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%230f2d55%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+      background-repeat: no-repeat; background-position: right 16px top 50%; background-size: 12px auto; padding-right: 40px;
+    }
+    input:focus, select:focus { border-color: var(--navy); box-shadow: 0 0 0 4px rgba(15,45,85,.15); }
+    .hint { font-size: 14px; color: var(--muted); margin-top: 12px; line-height: 1.4; }
+    
+    .btnrow { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+    .btn {
+      flex: 1; min-height: 52px; border: 1px solid var(--border); background: #fff; color: var(--navy2);
+      border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .btn.primary { background: var(--navy2); color: #fff; border-color: transparent; }
+    .btn:active { transform: scale(0.98); }
+
+    .kpis { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; margin-top: 16px; }
+    .kpi { border: 1px solid var(--border); border-radius: 16px; padding: 16px; background: #fbfcff; }
+    .kpi .t { font-size: 13px; font-weight: 500; color: var(--muted); }
+    .kpi .v { font-family: var(--mono); font-size: 20px; font-weight: 800; margin-top: 4px; color: var(--navy2); }
+
+    .holeHeader { display: flex; align-items: stretch; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .holeTitle {
+      display: flex; flex-direction: column; justify-content: center; gap: 4px;
+      padding: 16px; border-radius: 16px; border: 1px solid var(--border); background: #f7faff; flex: 1 1 200px;
+    }
+    .holeTitle b { font-size: 20px; color: var(--navy2); }
+    .holeTitle span { font-size: 14px; font-weight: 500; color: var(--muted); }
+    
+    .holeNav { display: flex; gap: 8px; flex: 0 0 auto; }
+    .navBtn {
+      width: 60px; border-radius: 16px; border: 1px solid var(--border); background: #fff;
+      font-size: 28px; font-weight: 600; color: var(--navy2); cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    .navBtn:active { background: #f0f4ff; transform: scale(0.95); }
+    .navBtn[disabled] { opacity: .3; cursor: not-allowed; transform: none; }
+
+    .scoreGrid { margin-top: 20px; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+    .playerCard { border: 1px solid var(--border); border-radius: 20px; padding: 14px; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
+    .playerTop { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .badge { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: #eef2ff; border: 1px solid var(--border); color: var(--navy); font-weight: 800; font-size: 14px; }
+    .meta { text-align: right; font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .meta .mono { font-family: var(--mono); color: var(--navy2); font-weight: 700; }
+    
+    .bigScore input { font-size: 28px; height: 60px; text-align: center; border-radius: 16px; font-weight: 800; font-family: var(--mono); background: #f9fbff; }
+    
+    .miniRow { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; margin-top: 10px; }
+    .mini { border: 1px solid var(--border); border-radius: 10px; padding: 8px 2px; background: #fff; text-align: center; }
+    .mini .t { font-size: 11px; font-weight: 500; color: var(--muted); }
+    .mini .v { font-family: var(--mono); font-size: 15px; font-weight: 800; margin-top: 2px; color: var(--navy2); }
+    .mini.good { background: #eaf6ed; border-color: #b1e0c3; }
+    .mini.good .v { color: var(--good); }
+    .mini.warn { background: #fff8eb; border-color: #fce1b5; }
+    .mini.warn .v { color: var(--warn); }
+    
+    /* Image Upload UI */
+    .upload-section { margin-top: 24px; padding-top: 24px; border-top: 2px dashed var(--border); }
+    .upload-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin-top: 12px; }
+    .upload-box { border: 1px solid var(--border); background: #fbfcff; border-radius: 14px; padding: 12px; display: flex; align-items: center; gap: 12px; position: relative; overflow: hidden; }
+    .upload-box input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    .upload-thumb { width: 48px; height: 48px; border-radius: 8px; background: #eef2ff; border: 1px solid var(--border); object-fit: cover; display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--muted); text-align: center; }
+    .upload-info { flex: 1; min-width: 0; }
+    .upload-title { font-weight: 700; font-size: 14px; color: var(--navy2); margin-bottom: 2px; }
+    .upload-status { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .status-ok { color: var(--good); font-weight: 600; }
+
+    /* Hole Map Section */
+    .holeMapSection { margin-top: 24px; transition: all 0.3s ease; }
+    .mapHeaderRow { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .mapContainer {
+      width: 100%; height: 350px; border-radius: 16px; border: 1px solid var(--border);
+      overflow: hidden; background: #eef2ff; display: flex; align-items: center; justify-content: center;
+    }
+    .mapImg { width: 100%; height: 100%; object-fit: contain; display: none; background: #fff; }
+    .mapPlaceholderText { color: var(--navy2); font-weight: 600; opacity: 0.5; padding: 20px; text-align: center; font-size: 14px; }
+
+    /* VERTICAL OVERALL TABLE */
+    .overallTableWrap { border: 1px solid var(--border); border-radius: 16px; background: #fff; overflow: hidden; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: 12px 6px; border-bottom: 1px solid var(--border); border-right: 1px solid #f0f4ff; text-align: center; }
+    th { background: #f9fbff; color: var(--navy2); font-size: 13px; font-weight: 700; border-bottom: 2px solid var(--navy2); }
+    .col-hole { width: 40px; font-weight: 800; color: var(--navy2); background: #fbfcff; }
+    .col-par { width: 30px; font-size: 12px; color: var(--muted); }
+    .col-si { width: 30px; font-size: 12px; color: var(--muted); border-right: 2px solid var(--border); }
+    .col-player { font-family: var(--mono); font-weight: 600; font-size: 16px; }
+    .row-divider { background: #f0f4ff; font-weight: 800; border-top: 2px solid var(--border); border-bottom: 2px solid var(--border); }
+    .row-total { background: #eef2ff; font-weight: 800; font-size: 15px; border-top: 2px solid var(--navy2); }
+    .chip { display: inline-flex; padding: 4px 6px; border-radius: 6px; background: #eef2ff; color: var(--navy2); font-weight: 700; font-size: 12px; margin-bottom: 4px;}
+    .ph-sub { font-size: 11px; color: var(--muted); font-weight: 500; }
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <div class="row">
+      <div class="brand">
+        <div class="title">
+          <div class="title-header">
+            <img id="courseLogo" class="custom-logo" src="" alt="Logo" style="display:none;">
+            <b>Gonville Scorecard</b>
+          </div>
+          <span id="subtitle">Setup → Enter initials & HI</span>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="pill secondary" id="btnFullscreen">Full Screen</button>
+        <button class="pill" id="goSetup">Setup</button>
+        <button class="pill" id="goPlay">Play</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div id="pageSetup">
+      <div class="card">
+        <div class="tabs">
+          <button class="tab active" data-page="setup">1. Setup Game</button>
+          <button class="tab" data-page="play">2. Scorecard</button>
+        </div>
+
+        <div class="grid cols2">
+          <div><label>Tee</label><select id="tee"><option value="white">White</option><option value="yellow" selected>Yellow</option><option value="blue">Blue</option></select></div>
+          <div><label>Scoring mode</label><select id="mode"><option value="stableford" selected>Stableford</option><option value="stroke">Stroke</option></select></div>
+          <div><label>Handicap allowance</label><select id="allow"><option value="1" selected>100% (singles)</option><option value="0.95">95%</option><option value="0.9">90%</option></select></div>
+          <div><label>Start hole</label><select id="startHole"></select></div>
+        </div>
+
+        <div class="grid cols4" id="playersSetup" style="margin-top: 16px;"></div>
+        <div class="kpis" id="kpisSetup"></div>
+
+        <div class="btnrow">
+          <button class="btn secondary" id="resetRound">Reset All Scores</button>
+          <button class="btn primary" id="startRound">Save & Start Round</button>
+        </div>
+      </div>
+
+      <div class="card upload-section">
+        <label style="font-size: 18px; margin-bottom: 4px;">Course Images (Optional)</label>
+        <div class="hint" style="margin-top: 0; margin-bottom: 16px;">Tap below to upload images from your iPad. The app will automatically compress them to save memory.</div>
+        
+        <div class="upload-box" style="margin-bottom: 16px;">
+          <input type="file" accept="image/*" id="upload_logo">
+          <img id="thumb_logo" class="upload-thumb" src="" style="display:none;">
+          <div id="thumb_logo_ph" class="upload-thumb">No Image</div>
+          <div class="upload-info">
+            <div class="upload-title">Club Logo</div>
+            <div class="upload-status" id="status_logo">Tap to choose...</div>
+          </div>
+        </div>
+
+        <div class="upload-grid" id="mapUploadGrid">
+          </div>
+      </div>
+    </div>
+
+    <div class="card" id="pagePlay" style="display:none;">
+      
+      <div id="viewHole">
+        <div class="holeHeader">
+          <div class="holeTitle">
+            <b id="holeName">Hole #1</b>
+            <span id="holeInfo">Par — • HCP — • Dist —</span>
+          </div>
+          <div class="holeNav">
+            <button class="navBtn" id="prevHole">‹</button>
+            <button class="navBtn" id="nextHole">›</button>
+          </div>
+        </div>
+
+        <div class="scoreGrid" id="holePlayers"></div>
+
+        <div class="btnrow">
+          <button class="btn secondary" id="clearHole">Clear Hole</button>
+          <button class="btn primary" id="jumpOverall">View Leaderboard</button>
+        </div>
+
+        <div class="holeMapSection" id="mapSection">
+          <div class="mapHeaderRow">
+            <label style="margin:0;">Hole Map</label>
+            <button class="pill secondary" id="toggleMapBtn" style="color:var(--navy2); border-color:var(--border);">Hide Map</button>
+          </div>
+          <div class="mapContainer" id="mapContainerBox">
+            <img id="holeMapImg" class="mapImg" src="" alt="Hole Map">
+            <span id="mapPlaceholderText" class="mapPlaceholderText">No map uploaded for this hole. Tap Setup to add one.</span>
+          </div>
+        </div>
+
+      </div>
+
+      <div id="viewOverall" style="display:none;">
+        <div class="grid cols2" style="margin-bottom: 16px;">
+          <div class="kpi"><div class="t">Round Progress</div><div class="v mono" id="roundSummary">–</div></div>
+          <div class="kpi"><div class="t">Mode</div><div class="v mono" id="teeSummary">–</div></div>
+        </div>
+
+        <div class="overallTableWrap">
+          <table>
+            <thead id="overallHead"></thead>
+            <tbody id="overallBody"></tbody>
+          </table>
+        </div>
+
+        <div class="btnrow">
+          <button class="btn primary" id="backToHole">Back to Scoring</button>
+          <button class="btn secondary" id="export">Export to Excel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const COURSE = {
+  parTotal: 67,
+  hcp: [1,5,18,12,3,16,9,14,7,6,10,2,13,11,17,4,8,15],
+  par: [5,4,3,4,4,3,3,3,4,3,4,3,4,5,4,3,5,3],
+  tees: {
+    white:  { cr: 65.9, slope: 122, dist: [493,355,112,295,323,179,172,160,324,141,293,198,271,399,208,160,443,141] },
+    yellow: { cr: 64.2, slope: 117, dist: [462,316,102,282,305,169,166,153,288,132,279,189,261,368,198,153,414,132] },
+    blue:   { cr: 66.8, slope: 114, dist: [422,283, 86,257,287,132,156,126,268,121,251,162,222,341,187,145,400,118] }
+  }
+};
+
+const DEFAULT_PLAYERS = [
+  { key:"p1", initials:"", hi:18.0, label:"Player 1" },
+  { key:"p2", initials:"", hi:18.0, label:"Player 2" },
+  { key:"p3", initials:"", hi:18.0, label:"Player 3" },
+  { key:"p4", initials:"", hi:18.0, label:"Player 4" },
+];
+
+const STORAGE_KEY = "gonville_ipad_portrait_v2";
+const $ = (id) => document.getElementById(id);
+function rint(x){ return Math.round(x); }
+function courseHandicap(hi, slope, cr, par){ return rint((hi*(slope/113)) + (cr - par)); }
+function playingHandicap(ch, allowance){ return rint(ch*allowance); }
+
+function allocateStrokes(ph){
+  const abs = Math.abs(ph);
+  const base = Math.floor(abs/18);
+  const rem = abs % 18;
+  const out = new Array(18).fill(0);
+  for (let i=0;i<18;i++){
+    const si = COURSE.hcp[i];
+    const extra = (si <= rem) ? 1 : 0;
+    const v = base + extra;
+    out[i] = ph >= 0 ? v : -v;
+  }
+  return out;
+}
+
+function stableford(par, net){ return Math.max(0, 2 + (par - net)); }
+
+let state = loadState() || {
+  tee: "yellow", mode: "stableford", allow: 1, currentHole: 1, startHole: 1, mapVisible: true,
+  customLogo: null, customMaps: Array(18).fill(null),
+  players: structuredClone(DEFAULT_PLAYERS),
+  scores: { p1: Array(18).fill(null), p2: Array(18).fill(null), p3: Array(18).fill(null), p4: Array(18).fill(null) }
+};
+
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return null;
+    const s = JSON.parse(raw);
+    if(!s.customMaps) s.customMaps = Array(18).fill(null);
+    return s;
+  }catch(e){ return null; }
+}
+
+function buildStartHoleOptions(){
+  const sel = $("startHole"); sel.innerHTML = "";
+  for(let i=1;i<=18;i++){
+    const opt = document.createElement("option"); opt.value = String(i); opt.textContent = `Hole ${i}`;
+    sel.appendChild(opt);
+  }
+  sel.value = String(state.startHole || 1);
+}
+
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+/* --- IMAGE COMPRESSION & UPLOAD SYSTEM --- */
+function processImageUpload(file, isLogo, callback) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      // Logo doesn't need to be big. Maps can be slightly larger.
+      const MAX_WIDTH = isLogo ? 300 : 700; 
+      const MAX_HEIGHT = isLogo ? 300 : 700;
+      let width = img.width;
+      let height = img.height;
+
+      if (width > height) {
+        if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
+      } else {
+        if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; }
+      }
+      canvas.width = width; canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      // Compress to JPEG at 60% quality to save storage
+      callback(canvas.toDataURL('image/jpeg', 0.6));
+    }
+    img.src = e.target.result;
+  }
+  reader.readAsDataURL(file);
+}
+
+function updateUploadUI(id, dataUrl) {
+  if(dataUrl) {
+    $(`thumb_${id}`).src = dataUrl;
+    $(`thumb_${id}`).style.display = "block";
+    $(`thumb_${id}_ph`).style.display = "none";
+    $(`status_${id}`).innerHTML = "<span class='status-ok'>Saved securely ✓</span>";
+  }
+}
+
+function buildImageUploads() {
+  // Setup Logo
+  if(state.customLogo) updateUploadUI("logo", state.customLogo);
+  $("upload_logo").addEventListener("change", (e) => {
+    processImageUpload(e.target.files[0], true, (base64) => {
+      state.customLogo = base64; saveState(); updateUploadUI("logo", base64); initLogo();
+    });
+  });
+
+  // Setup 18 Holes
+  const grid = $("mapUploadGrid"); grid.innerHTML = "";
+  for(let i=0; i<18; i++) {
+    const box = document.createElement("div"); box.className = "upload-box";
+    box.innerHTML = `
+      <input type="file" accept="image/*" id="upload_map_${i}">
+      <img id="thumb_map_${i}" class="upload-thumb" src="" style="display:none;">
+      <div id="thumb_map_${i}_ph" class="upload-thumb">Map ${i+1}</div>
+      <div class="upload-info">
+        <div class="upload-title">Hole ${i+1} Map</div>
+        <div class="upload-status" id="status_map_${i}">Tap to choose...</div>
+      </div>
+    `;
+    grid.appendChild(box);
+    
+    if(state.customMaps[i]) updateUploadUI(`map_${i}`, state.customMaps[i]);
+
+    $(`upload_map_${i}`).addEventListener("change", (e) => {
+      $(`status_map_${i}`).textContent = "Compressing...";
+      processImageUpload(e.target.files[0], false, (base64) => {
+        state.customMaps[i] = base64; saveState(); updateUploadUI(`map_${i}`, base64);
+      });
+    });
+  }
+}
+
+function initLogo() {
+  const logoUrl = state.customLogo;
+  if (logoUrl) {
+    $("courseLogo").src = logoUrl;
+    $("courseLogo").style.display = "block";
+  } else {
+    $("courseLogo").style.display = "none";
+  }
+}
+
+/* --- GAME LOGIC --- */
+function buildPlayersSetup(){
+  const wrap = $("playersSetup"); wrap.innerHTML = "";
+  state.players.forEach(p=>{
+    const div = document.createElement("div");
+    div.innerHTML = `
+      <label>${escapeHtml(p.label)} Initials</label>
+      <input id="init_${p.key}" maxlength="3" type="text" value="${escapeHtml(p.initials || "")}" placeholder="e.g. KT" />
+      <div style="height:12px"></div>
+      <label>Handicap (HI)</label>
+      <input id="hi_${p.key}" type="number" inputmode="decimal" step="0.1" value="${Number(p.hi ?? 0).toFixed(1)}" />
+    `;
+    wrap.appendChild(div);
+  });
+
+  state.players.forEach(p=>{
+    $(`init_${p.key}`).addEventListener("input", (e)=>{
+      p.initials = (e.target.value || "").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,3);
+      saveState(); renderAll();
+    });
+    $(`hi_${p.key}`).addEventListener("input", (e)=>{
+      p.hi = parseFloat(e.target.value || "0");
+      saveState(); renderAll();
+    });
+  });
+}
+
+function renderSetupKPIs(){
+  const tee = COURSE.tees[state.tee];
+  const allowance = Number(state.allow || 1);
+  const kpis = $("kpisSetup"); kpis.innerHTML = "";
+
+  state.players.forEach(p=>{
+    const hi = Number(p.hi || 0);
+    const ch = courseHandicap(hi, tee.slope, tee.cr, COURSE.parTotal);
+    const ph = playingHandicap(ch, allowance);
+    const shown = (p.initials && p.initials.trim()) ? p.initials : p.label;
+
+    const box = document.createElement("div"); box.className = "kpi";
+    box.innerHTML = `<div class="t">${escapeHtml(shown)}</div><div class="v mono">CH ${ch} / PH ${ph}</div>`;
+    kpis.appendChild(box);
+  });
+}
+
+function wireSetupControls(){
+  ["tee", "mode", "allow", "startHole"].forEach(id => {
+    $(id).value = String(state[id] || $(id).options[0].value);
+    $(id).addEventListener("change", (e)=>{
+      state[id] = id === "startHole" ? parseInt(e.target.value,10) : (id === "allow" ? parseFloat(e.target.value) : e.target.value);
+      saveState(); renderAll();
+    });
+  });
+
+  $("startRound").addEventListener("click", ()=>{
+    state.currentHole = state.startHole || 1; saveState(); showPage("play"); setHole(state.currentHole);
+  });
+}
+
+function setHole(h){ state.currentHole = Math.max(1, Math.min(18, h)); saveState(); renderHoleView(); }
+
+function renderHoleHeader(){
+  const i = state.currentHole - 1;
+  $("holeName").textContent = `Hole #${state.currentHole}`;
+  $("holeInfo").textContent = `Par ${COURSE.par[i]} • HCP ${COURSE.hcp[i]} • ${COURSE.tees[state.tee].dist[i]}m`;
+  $("prevHole").disabled = (state.currentHole <= 1);
+  $("nextHole").disabled = (state.currentHole >= 18);
+  
+  const mapData = state.customMaps[i];
+  const mapImg = $("holeMapImg");
+  const placeholder = $("mapPlaceholderText");
+  
+  if (mapData) {
+    mapImg.src = mapData;
+    mapImg.style.display = "block";
+    placeholder.style.display = "none";
+  } else {
+    mapImg.style.display = "none";
+    placeholder.style.display = "block";
+  }
+
+  const container = $("mapContainerBox");
+  const btn = $("toggleMapBtn");
+  if(state.mapVisible) {
+    container.style.display = "flex";
+    btn.textContent = "Hide Map";
+  } else {
+    container.style.display = "none";
+    btn.textContent = "Show Map";
+  }
+}
+
+function renderHolePlayers(){
+  const i = state.currentHole - 1;
+  const par = COURSE.par[i];
+  const tee = COURSE.tees[state.tee];
+  const allowance = Number(state.allow || 1);
+  const wrap = $("holePlayers"); wrap.innerHTML = "";
+
+  state.players.forEach(p=>{
+    const ch = courseHandicap(Number(p.hi || 0), tee.slope, tee.cr, COURSE.parTotal);
+    const ph = playingHandicap(ch, allowance);
+    const st = allocateStrokes(ph)[i];
+    const gross = state.scores[p.key][i];
+    const net = (gross == null) ? null : (gross - st);
+    const pts = (gross == null) ? null : stableford(par, net);
+    const badge = (p.initials && p.initials.trim()) ? p.initials : p.label.replace("Player ","P");
+
+    const card = document.createElement("div"); card.className = "playerCard";
+    card.innerHTML = `
+      <div class="playerTop">
+        <div class="badge">${escapeHtml(badge.slice(0,3).toUpperCase())}</div>
+        <div class="meta"><div>PH <span class="mono">${ph}</span></div><div>Strokes <span class="mono">${st}</span></div></div>
+      </div>
+      <div class="bigScore">
+        <input class="grossInput" inputmode="numeric" pattern="[0-9]*" type="number" min="0" data-player="${p.key}" value="${gross == null ? "" : gross}" placeholder="Gross" />
+      </div>
+      <div class="miniRow">
+        <div class="mini"><div class="t">Net</div><div class="v">${net == null ? "–" : `<span class="mono">${net}</span>`}</div></div>
+        <div class="mini ${net == null ? "" : net < par ? "good" : (net === par ? "" : "warn")}">
+          <div class="t">vs Par</div><div class="v">${net == null ? "–" : `<span class="mono">${net - par > 0 ? "+" : ""}${net - par}</span>`}</div>
+        </div>
+        <div class="mini ${pts == null ? "" : (pts >= 3 ? "good" : (pts === 2 ? "" : "warn"))}">
+          <div class="t">Pts</div><div class="v">${state.mode === "stableford" ? (pts == null ? "–" : `<span class="mono">${pts}</span>`) : "–"}</div>
+        </div>
+      </div>
+    `;
+    wrap.appendChild(card);
+  });
+
+  wrap.querySelectorAll(".grossInput").forEach(inp=>{
+    inp.addEventListener("input", (e)=>{
+      state.scores[e.target.dataset.player][i] = (e.target.value === "" ? null : parseInt(e.target.value,10));
+      saveState(); renderHolePlayers();
+    });
+  });
+}
+
+function renderHoleView(){ renderHoleHeader(); renderHolePlayers(); updateSubtitle(); }
+
+function computeTotals(){
+  const tee = COURSE.tees[state.tee];
+  const allowance = Number(state.allow || 1);
+  const totals = {};
+  
+  state.players.forEach(p=>{
+    const ch = courseHandicap(Number(p.hi || 0), tee.slope, tee.cr, COURSE.parTotal);
+    const ph = playingHandicap(ch, allowance);
+    const strokes = allocateStrokes(ph);
+    let outG=0, inG=0, totG=0, totN=0, totP=0, any=false;
+
+    for(let i=0;i<18;i++){
+      const gross = state.scores[p.key][i];
+      if(gross == null) continue;
+      any=true;
+      const net = gross - strokes[i];
+      if(i<9) outG += gross; else inG += gross;
+      totG += gross; totN += net;
+      if(state.mode==="stableford") totP += stableford(COURSE.par[i], net);
+    }
+    totals[p.key] = { shown: (p.initials && p.initials.trim()) ? p.initials : p.label, ch, ph, outG: any?outG:null, inG:any?inG:null, totG:any?totG:null, totN:any?totN:null, totP:any?totP:null };
+  });
+  return totals;
+}
+
+function renderOverall(){
+  $("teeSummary").textContent = `${state.mode === "stableford" ? "Stableford" : "Stroke"}`;
+  const filled = state.players.reduce((acc,p)=> acc + state.scores[p.key].filter(v=>v!=null).length, 0);
+  $("roundSummary").textContent = `${filled}/${18*state.players.length} holes`;
+
+  const totals = computeTotals();
+  
+  const head = $("overallHead");
+  let headHtml = `<tr><th class="col-hole">H</th><th class="col-par">P</th><th class="col-si">SI</th>`;
+  state.players.forEach(p => {
+    const t = totals[p.key];
+    headHtml += `<th><div class="chip">${escapeHtml(t.shown)}</div><div class="ph-sub">PH ${t.ph}</div></th>`;
+  });
+  headHtml += `</tr>`;
+  head.innerHTML = headHtml;
+
+  const body = $("overallBody"); 
+  let bodyHtml = "";
+
+  const buildRow = (label, parVal, siVal, isDivider, isTotal, type) => {
+    let cls = isDivider ? "row-divider" : (isTotal ? "row-total" : "");
+    let htm = `<tr class="${cls}"><td class="col-hole">${label}</td><td class="col-par">${parVal}</td><td class="col-si">${siVal}</td>`;
+    state.players.forEach(p => {
+      let val = "";
+      if (type === "hole") {
+        const i = label - 1;
+        val = state.scores[p.key][i] == null ? "–" : state.scores[p.key][i];
+      } else if (type === "out") val = totals[p.key].outG == null ? "–" : totals[p.key].outG;
+      else if (type === "in") val = totals[p.key].inG == null ? "–" : totals[p.key].inG;
+      else if (type === "tot") val = totals[p.key].totG == null ? "–" : totals[p.key].totG;
+      else if (type === "net") val = totals[p.key].totN == null ? "–" : totals[p.key].totN;
+      else if (type === "pts") val = totals[p.key].totP == null ? "–" : totals[p.key].totP;
+      htm += `<td class="col-player">${val}</td>`;
+    });
+    htm += `</tr>`; return htm;
+  };
+
+  let outPar = 0;
+  for(let i=0; i<9; i++) { outPar += COURSE.par[i]; bodyHtml += buildRow(i+1, COURSE.par[i], COURSE.hcp[i], false, false, "hole"); }
+  bodyHtml += buildRow("OUT", outPar, "", true, false, "out");
+
+  let inPar = 0;
+  for(let i=9; i<18; i++) { inPar += COURSE.par[i]; bodyHtml += buildRow(i+1, COURSE.par[i], COURSE.hcp[i], false, false, "hole"); }
+  bodyHtml += buildRow("IN", inPar, "", true, false, "in");
+
+  bodyHtml += buildRow("TOT", COURSE.parTotal, "", false, true, "tot");
+  bodyHtml += buildRow("NET", "", "", false, true, "net");
+  if(state.mode === "stableford") bodyHtml += buildRow("PTS", "", "", false, true, "pts");
+
+  body.innerHTML = bodyHtml;
+  updateSubtitle();
+}
+
+function showPage(which){
+  $("pageSetup").style.display = which === "setup" ? "" : "none";
+  $("pagePlay").style.display = which === "play" ? "" : "none";
+  $("subtitle").textContent = which === "setup" ? "Setup → Enter initials & HI" : `Play → Hole ${state.currentHole}`;
+  if(which === "play") setPlayTab("hole");
+}
+
+function setPlayTab(which){
+  const isHole = which === "hole";
+  $("viewHole").style.display = isHole ? "" : "none";
+  $("viewOverall").style.display = isHole ? "none" : "";
+  isHole ? renderHoleView() : renderOverall();
+}
+
+function updateSubtitle(){
+  if($("pagePlay").style.display !== "none") $("subtitle").textContent = $("viewHole").style.display !== "none" ? `Play → Hole ${state.currentHole}` : "Play → Overall Leaderboard";
+}
+
+function toastSubtitle(text){ $("subtitle").textContent = text; setTimeout(()=>updateSubtitle(), 1400); }
+
+function toggleFullScreen() {
+  const doc = window.document;
+  const docEl = doc.documentElement;
+  const requestFullScreen = docEl.requestFullscreen || docEl.mozRequestFullScreen || docEl.webkitRequestFullScreen || docEl.msRequestFullscreen;
+  const cancelFullScreen = doc.exitFullscreen || doc.mozCancelFullScreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
+
+  if(!doc.fullscreenElement && !doc.mozFullScreenElement && !doc.webkitFullscreenElement && !doc.msFullscreenElement) {
+    if (requestFullScreen) requestFullScreen.call(docEl);
+    $("btnFullscreen").textContent = "Exit Full Screen";
+  } else {
+    if (cancelFullScreen) cancelFullScreen.call(doc);
+    $("btnFullscreen").textContent = "Full Screen";
+  }
+}
+
+function exportExcel(){
+  const totals = computeTotals();
+  let csv = "Hole,Par,SI,";
+  state.players.forEach(p => csv += `"${totals[p.key].shown} Gross",`);
+  csv += "\n";
+
+  for(let i=0; i<18; i++) {
+    csv += `${i+1},${COURSE.par[i]},${COURSE.hcp[i]},`;
+    state.players.forEach(p => csv += `${state.scores[p.key][i] == null ? "" : state.scores[p.key][i]},`);
+    csv += "\n";
+  }
+  
+  csv += "Gross Totals,,,";
+  state.players.forEach(p => csv += `${totals[p.key].totG == null ? "" : totals[p.key].totG},`);
+  csv += "\nNet Totals,,,";
+  state.players.forEach(p => csv += `${totals[p.key].totN == null ? "" : totals[p.key].totN},`);
+  if(state.mode === "stableford") {
+    csv += "\nPoints Totals,,,";
+    state.players.forEach(p => csv += `${totals[p.key].totP == null ? "" : totals[p.key].totP},`);
+  }
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "gonville-round.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function wireButtons(){
+  $("goSetup").addEventListener("click", ()=>showPage("setup"));
+  $("goPlay").addEventListener("click", ()=>showPage("play"));
+  
+  $("resetRound").addEventListener("click", ()=>{
+    if(confirm("Clear all scores and reset game?")){
+      Object.keys(state.scores).forEach(k=>state.scores[k] = Array(18).fill(null));
+      state.currentHole = state.startHole || 1; saveState(); renderAll(); toastSubtitle("Scores cleared.");
+    }
+  });
+
+  $("jumpOverall").addEventListener("click", ()=>setPlayTab("overall"));
+  $("backToHole").addEventListener("click", ()=>setPlayTab("hole"));
+  $("prevHole").addEventListener("click", ()=>setHole(state.currentHole - 1));
+  $("nextHole").addEventListener("click", ()=>setHole(state.currentHole + 1));
+  
+  $("clearHole").addEventListener("click", ()=>{
+    const i = state.currentHole - 1; state.players.forEach(p=> state.scores[p.key][i] = null);
+    saveState(); renderHoleView();
+  });
+  
+  $("export").addEventListener("click", exportExcel);
+  $("btnFullscreen").addEventListener("click", toggleFullScreen);
+  
+  $("toggleMapBtn").addEventListener("click", ()=>{
+    state.mapVisible = !state.mapVisible;
+    saveState(); renderHoleView();
+  });
+}
+
+function renderAll(){
+  renderSetupKPIs();
+  if($("pagePlay").style.display !== "none") $("viewHole").style.display !== "none" ? renderHoleView() : renderOverall();
+}
+
+(function init(){
+  initLogo();
+  buildImageUploads();
+  buildStartHoleOptions(); buildPlayersSetup(); wireSetupControls(); wireButtons();
+  if(Object.values(state.scores).some(arr => arr.some(v => v != null))){
+    showPage("play"); setPlayTab("hole"); setHole(state.currentHole || 1);
+  } else { showPage("setup"); }
+  renderAll(); saveState();
+})();
+</script>
+</body>
+</html>
